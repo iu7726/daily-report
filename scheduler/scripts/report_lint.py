@@ -96,6 +96,7 @@ SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 SENTENCE_END_RE = re.compile(r"[.!?](?=\s|$)")
 REFERENCE_RE = re.compile(r"^(원문|출처|발표|설치):")  # 출처·설치 줄은 문장 검사에서 뺀다
 TABLE_RULE_RE = re.compile(r"\|?\s*:?-{3,}.*")
+BOLD_LABEL_RE = re.compile(r"^\*\*[^*]+\*\*:?$")  # 한 줄 전체가 굵은 글씨인 소제목 흉내
 
 
 def visible(text: str) -> str:
@@ -397,9 +398,10 @@ def lint(path: Path):
 
     # 문장 검사 (본문만)
     phrase_hits, label_hits, imperative_hits, avoid_hits = {}, [], [], {}
-    paren_hits, long_paragraphs, times = [], [], 0
+    paren_hits, long_paragraphs, times, bold_labels = [], [], 0, []
     for name, lines in own:
         where = name or "(첫 소제목 앞)"
+        bold_labels += [f"{where}: '{short(line, 20)}'" for line in lines if BOLD_LABEL_RE.match(line.strip())]
         text = visible("\n".join(lines))
         for phrase in LOG_PHRASES:
             if phrase in text:
@@ -433,6 +435,8 @@ def lint(path: Path):
         notes.append(f"긴 문단 {len(long_paragraphs)}개: {'; '.join(long_paragraphs[:3])}")
     if paren_hits:
         notes.append(f"괄호가 두 개 이상인 문장 {len(paren_hits)}개: {'; '.join(paren_hits[:3])}")
+    if bold_labels:
+        notes.append(f"굵은 라벨 줄 {len(bold_labels)}개: {'; '.join(bold_labels[:3])}. 라벨 없이 문단과 목록으로 씁니다.")
     if times >= TIME_WARN:
         notes.append(f"본문의 시각 표기 {times}개. 할 일에 영향이 있을 때만 씁니다.")
     for phrase, count in avoid_hits.items():
