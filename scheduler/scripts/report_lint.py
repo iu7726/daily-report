@@ -23,19 +23,37 @@ APPENDED_PREFIXES = ("긴급 감시", "후속 확인")  # 04가 리포트 맨 �
 
 # 작업별 본문 상한(조사 기록 제외)
 BUDGETS = {
-    "security-daily-report": 6000,
-    "ai-dev-briefing": 4000,
+    "security-daily-report": 10000,
+    "ai-dev-briefing": 8000,
     "sp500-morning-check": 2500,
 }
-SECURITY_HEAVY_ITEMS = 4  # 보안 리포트의 P1·P2 항목이 이만큼 이상이면
-SECURITY_HEAVY_BUDGET = 8000
+# 항목이 많은 날의 본문 상한: (### 항목 수 기준, 상한). 보안은 [P1]·[P2] 항목, AI 브리핑은 '소식' 절의 항목을 센다.
+HEAVY_BUDGETS = {
+    "security-daily-report": (4, 14000),
+    "ai-dev-briefing": (4, 10000),
+}
 
 # 작업별 항목 상한: (절 이름, 단위, 상한). "item"은 ### 소제목 하나, "line"은 최상위 목록 한 줄.
+# 한 줄 상한은 원문 링크 글자와 날짜까지 센 값이라 작업 파일에 적은 글자 수보다 넉넉하다.
 ITEM_LIMITS = {
-    "security-daily-report": [("주요 항목", "item", 1300), ("참고", "line", 300), ("미확인 보도", "line", 300)],
-    "ai-dev-briefing": [("소식", "item", 800), ("짧은 소식", "line", 200), ("주목할 Agent Skills", "item", 700)],
+    "security-daily-report": [
+        ("주요 항목", "item", 2500),
+        ("참고", "line", 500),
+        ("그 밖의 소식", "line", 300),
+        ("미확인 보도", "line", 300),
+    ],
+    "ai-dev-briefing": [
+        ("소식", "item", 1500),
+        ("짧은 소식", "line", 300),
+        ("그 밖의 소식", "line", 300),
+        ("주목할 Agent Skills", "item", 700),
+    ],
     "sp500-morning-check": [("움직인 이유", "item", 600)],
 }
+# 관심 분야 밖을 한두 문장씩 쓰는 절과 작업별 최대 줄 수
+OTHERS_SECTION = "그 밖의 소식"
+OTHERS_MAX_SENTENCES = 2
+OTHERS_MAX_LINES = {"security-daily-report": 12, "ai-dev-briefing": 8}
 
 SUMMARY_MAX = 120
 SUMMARY_MAX_SENTENCES = 2
@@ -306,8 +324,10 @@ def lint(path: Path):
     log_len = sum(len(visible("\n".join(b))) for _, b in log)
     budget = BUDGETS.get(task)
     p12 = sum(1 for _, b in own for line in b if line.startswith("### ") and re.search(r"\[P[12]\]", line))
-    if task == "security-daily-report" and p12 >= SECURITY_HEAVY_ITEMS:
-        budget = SECURITY_HEAVY_BUDGET
+    news = sum(1 for n, b in own if n == "소식" for line in b if line.startswith("### "))
+    heavy_count = {"security-daily-report": p12, "ai-dev-briefing": news}.get(task, 0)
+    if task in HEAVY_BUDGETS and heavy_count >= HEAVY_BUDGETS[task][0]:
+        budget = HEAVY_BUDGETS[task][1]
     if budget and total > budget:
         longest = ", ".join(f"{n} {c:,}자" for n, c in sorted(lengths, key=lambda x: -x[1])[:3])
         fixes.append(f"분량: 본문 {total:,}자, 상한 {budget:,}자. 긴 절: {longest}")
@@ -329,6 +349,19 @@ def lint(path: Path):
                     n = len(visible(bullet))
                     if n > limit:
                         fixes.append(f"항목 분량: '{section}'의 '{short(visible(bullet), 24)}' {n:,}자, 상한 {limit:,}자")
+
+    # 그 밖의 소식: 한 줄에 한두 문장, 작업별 최대 줄 수
+    for name, lines in own:
+        if name != OTHERS_SECTION:
+            continue
+        bullets = split_bullets(lines)
+        max_lines = OTHERS_MAX_LINES.get(task)
+        if max_lines and len(bullets) > max_lines:
+            notes.append(f"그 밖의 소식이 {len(bullets)}줄입니다({max_lines}줄까지). 덜 중요한 것은 조사 기록에 건수로 남깁니다.")
+        wordy = [b for b in bullets if sentence_count(visible(b)) > OTHERS_MAX_SENTENCES]
+        if wordy:
+            sample = "; ".join(f"'{short(visible(b), 24)}'" for b in wordy[:3])
+            notes.append(f"그 밖의 소식에 {OTHERS_MAX_SENTENCES}문장을 넘는 줄 {len(wordy)}개: {sample}")
 
     # summary
     summary = visible(fm.get("summary", ""))
@@ -406,6 +439,8 @@ def lint(path: Path):
     head = f"본문 {total:,}자({scope}), 조사 기록 {log_len:,}자, summary {len(summary)}자"
     if task == "security-daily-report":
         head += f", P1·P2 항목 {p12}건"
+    elif task == "ai-dev-briefing":
+        head += f", 소식 {news}건"
     return fixes, notes, head
 
 
