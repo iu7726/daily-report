@@ -62,6 +62,9 @@ DESCRIPTION_RANGE = (70, 160)  # 규칙은 80~150자
 TAGS_RANGE = (3, 8)
 LOG_SECTION_WARN = 3000
 TIME_WARN = 5
+LONG_PARAGRAPH = 4  # 이 문장 수부터 긴 문단으로 알린다
+# 목록 한 항목에 2~4문장을 쓰게 한 절(보안 리포트의 '참고' 절)은 5문장부터 알린다
+LONG_PARAGRAPH_BY_SECTION = {"참고": 5}
 
 # 본문에 쓰지 않고 조사 기록에 모으는 문형
 LOG_PHRASES = ["이상 없음으로 확인한 대상", "확인 실패:", "조사 범위는", "새 버전이 없", "새 글이 없", "조회에 실패한 것은 없"]
@@ -410,7 +413,7 @@ def lint(path: Path):
                 continue
             sents = sentences(unit)
             count = sentence_count(unit)
-            if count >= 4:
+            if count >= LONG_PARAGRAPH_BY_SECTION.get(name, LONG_PARAGRAPH):
                 long_paragraphs.append(f"{where}: '{short(unit)}' {count}문장")
             for s in sents:
                 for m in FIXED_LABEL_RE.finditer(s):
@@ -427,7 +430,7 @@ def lint(path: Path):
     if imperative_hits:
         fixes.append(f"명령형 {len(imperative_hits)}곳: {'; '.join(imperative_hits[:3])}. '~해야 합니다'나 '~하면 됩니다'로 씁니다.")
     if long_paragraphs:
-        notes.append(f"4문장 이상인 문단 {len(long_paragraphs)}개: {'; '.join(long_paragraphs[:3])}")
+        notes.append(f"긴 문단 {len(long_paragraphs)}개: {'; '.join(long_paragraphs[:3])}")
     if paren_hits:
         notes.append(f"괄호가 두 개 이상인 문장 {len(paren_hits)}개: {'; '.join(paren_hits[:3])}")
     if times >= TIME_WARN:
