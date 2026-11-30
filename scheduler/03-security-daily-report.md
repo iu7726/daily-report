@@ -21,6 +21,7 @@
    - 목록: `https://osv-vulnerabilities.storage.googleapis.com/<생태계>/modified_id.csv`. 생태계는 `npm`, `GitHub%20Actions`, `Maven`, `PyPI` 네 개다. 한 줄이 `수정 시각(UTC),ID`이고 최근 수정순이다. 조사 기간에 수정된 ID만 골라.
    - 상세: `https://api.osv.dev/v1/vulns/<ID>`. `GHSA-`는 GitHub 검토 권고, `MAL-`은 악성 패키지다. `published`(또는 `database_specific.github_reviewed_at`)가 조사 기간이면 신규, 아니면 기존 권고의 변경이다. 변경은 심각도 상향, 수정 버전 추가, 실제 악용 확인처럼 중요한 것만 다뤄.
    - Claude Code(`@anthropic-ai/claude-code`), Codex(`@openai/codex`), Gemini CLI(`@google/gemini-cli`)는 npm 패키지라 권고가 여기에 올라온다.
+   - 이미 다룬 권고인지는 `grep -rl <GHSA 번호> reports/security-daily-report/`로 리포트 전체에서 찾아. 있으면 심각도 상향, 실제 악용, 수정 버전 추가 같은 새 변화가 있을 때만 다뤄. 아래 '저장소 보안 권고'에서 먼저 다룬 권고가 몇 주 뒤 이 목록에 올라오기도 한다.
    - 점검 대상 분야의 패키지이거나 널리 쓰이는 패키지(AI·MCP, 인증·토큰, DB, HTTP 관련)는 항목으로 다뤄. 나머지는 "그 밖의 npm 권고 N건"처럼 건수만 조사 기록에 적어.
    - Maven·PyPI 권고는 아래 '그 밖의 소식'의 Java·Python 대상이거나 화제가 된 사건만 상세를 열어 봐. 나머지는 건수만 조사 기록에 적어.
 3. **악성 패키지 (npm, PyPI, Maven)**: 2번 목록의 `MAL-` 항목. 보통 하루 수십 건이라 다 쓰지 마. 생태계별 전체 건수(`published`가 조사 기간 안인 `MAL-`)를 조사 기록에 적어.
@@ -53,6 +54,7 @@
    | Redis·Valkey | `https://github.com/redis/redis/security/advisories`, `https://github.com/valkey-io/valkey/security/advisories` (WebFetch) | 최근 권고 날짜 |
 
 7. **목록에 없는 사건 찾기.** 공급망 공격(확장·패키지 변조, CI 토큰 탈취), 예고된 보안 릴리스, 개발 도구 자체의 사고는 위 목록보다 먼저 나오거나 아예 안 올라온다. 웹 검색만으로 끝내지 말고 아래를 직접 열어 봐(WebFetch). `github.com` 페이지는 WebFetch로 열린다.
+   - 관심 분야 핵심 저장소의 보안 권고 페이지: 아래 '저장소 보안 권고' 절에 적은 방법으로 봐.
    - AI 코딩 도구·IDE 공식 채널: Claude Code 변경 이력, Cursor 변경 이력·보안 공지(포럼 공지 포함), OpenAI Codex 릴리스, GitHub Changelog(Copilot), Gemini CLI 릴리스, VS Code 릴리스 노트
    - 확장 마켓플레이스 사고: VS Code Marketplace·Open VSX의 악성·변조 확장(Open VSX·Eclipse Foundation 공지, Microsoft 공지). Cursor 같은 VS Code 계열 편집기는 Open VSX를 쓴다.
    - 공급망 보안 업체의 최근 글 목록: StepSecurity, Socket, Aikido, Wiz 블로그. 1차 자료(벤더 공지, 저장소 권고)로 확인되면 다루고, 아니면 "미확인 보도"로 분리해.
@@ -74,6 +76,28 @@
 
 분야는 **영향받는 소프트웨어** 기준으로 나눠. 예를 들어 AWS가 낸 공지라도 MCP 서버에 관한 것이면 AI·개발 도구에 넣어.
 
+### 저장소 보안 권고
+
+npm 권고는 2번 OSV 목록으로 찾지만, 저장소에 공개된 보안 권고 상당수가 GitHub 보안 DB에 늦게 오르거나 오르지 않는다. 2026년 11월에는 NestJS, axios, undici, `@fastify/middie`, MongoDB Node.js 드라이버, mongoose의 권고 40여 건이 그래서 리포트에서 빠졌다. 루틴 환경에서는 `github.com`을 `curl`로 열 수 없으니 아래 저장소의 `https://github.com/<저장소>/security/advisories`를 WebFetch로 열어, 권고마다 GHSA 번호, 제목, 심각도, 공개일을 받아.
+
+| 분야 | 저장소 |
+|---|---|
+| 런타임·프레임워크 | `nestjs/nest`, `expressjs/express`, `expressjs/body-parser`, `expressjs/multer`, `fastify/fastify`, `fastify/middie`, `nodejs/undici`, `vercel/next.js`, `facebook/react`, `axios/axios` |
+| 데이터베이스 | `mongodb/node-mongodb-native`, `Automattic/mongoose`, `sidorares/node-mysql2`, `brianc/node-postgres`, `redis/ioredis`, `typeorm/typeorm`, `prisma/prisma` |
+| AI·개발 도구 | `anthropics/claude-code`, `openai/codex`, `google-gemini/gemini-cli`, `modelcontextprotocol/typescript-sdk`, `vercel/ai`, `langchain-ai/langchainjs` |
+
+`expressjs/multer`와 `fastify/middie`는 NestJS 어댑터(`@nestjs/platform-express`, `@nestjs/platform-fastify`)가 쓰는 패키지다.
+
+- 목록은 한 쪽에 10건이고 공개일 순서가 아닐 때가 있다(예: `sidorares/node-mysql2`). 첫 쪽에 최근 30일 안 권고가 하나라도 있고 다음 쪽이 있으면 `?page=2`도 열어.
+- 다룰 권고는 공개일이 최근 30일 안이고 리포트에서 다룬 적이 없는 것이다. 다룬 적이 있는지는 아래 순서로 확인해. 리포트가 GHSA 번호 없이 CVE 번호나 설명으로만 다룬 권고가 있어서다.
+  1. `grep -rl <GHSA 번호> reports/security-daily-report/`
+  2. 없으면 패키지 이름으로 최근 30일 리포트를 찾아. 나오면 상세 페이지의 CVE 번호와 수정 버전을 그 리포트와 대조해.
+- 우선순위는 늦게 찾은 권고도 '우선순위 기준'대로 매겨. P1·P2는 '주요 항목', P3는 '참고'에 쓰고, 같은 저장소의 여러 건은 공개일과 관계없이 한 항목으로 묶어.
+- 공개 48시간이 지난 권고는 앞서 놓친 것이다. 첫 문장에 늦게 다루는 까닭을 밝혀(예: "GitHub 보안 DB에 아직 없어 늦게 찾은 권고입니다"). '참고' 한 줄로 묶을 때는 건수, 공개일, 가장 심각한 내용, 수정 버전을 쓰고, 원문은 권고 목록 페이지로 둬.
+- 상세 페이지(`https://github.com/<저장소>/security/advisories/<GHSA 번호>`)는 P1·P2로 쓸 권고, 목록만으로 수정 버전이나 해당 조건을 알 수 없는 권고, 2번 대조가 필요한 권고만 열어.
+- OSV(GitHub 보안 DB)에 있는지는 `curl -s -o /dev/null -w '%{http_code}' https://api.osv.dev/v1/vulns/<GHSA 번호>`로 확인해(200이면 있음). 원문 줄에는 저장소 공개일을 적고, OSV에 있으면 DB 등록일을 함께 적어.
+- 다룬 권고의 GHSA 번호는 저장소별로 모두 조사 기록에 적어. 묶은 줄에는 번호가 남지 않아, 그대로 두면 다음 날 1번 확인이 같은 권고를 다시 고른다.
+
 ### 점검 대상 (관심 분야)
 
 다섯 분야로 나눠 점검해. 이 표가 **관심 분야**다. 독자는 Node.js·TypeScript(NestJS) 백엔드와 AI 개발 도구를 쓰는 개발자라, 관심 분야 이슈는 '주요 항목'과 '참고'에 자세히 써. **핵심**은 매일 반드시 확인하고, 신규 이슈가 없으면 조사 기록의 "이상 없음으로 확인한 대상"에 이름을 남겨. **추가**는 이슈가 있을 때만 다뤄.
@@ -82,7 +106,7 @@
 |---|---|---|
 | 클라우드 (AWS) | AWS Security Bulletins 전체, IAM, EC2, S3, CloudFront, ALB, ECR, ECS·EKS, Lambda, RDS·Aurora, ElastiCache, Cognito, Secrets Manager·KMS | API Gateway, SQS·SNS, AWS SDK for JavaScript |
 | AI·개발 도구 | Claude Code, OpenAI Codex, Cursor, GitHub Copilot, Gemini CLI, VS Code, 확장 마켓플레이스(VS Code Marketplace, Open VSX), MCP 공식 SDK, Vercel AI SDK, LangChain.js, OpenAI·Anthropic SDK | JetBrains IDE, 많이 쓰는 MCP 서버, 악성 MCP 서버·스킬 유포, LlamaIndex.TS |
-| 런타임·프레임워크 | Node.js(undici 포함), TypeScript, React, Next.js, NestJS | Express, Fastify, Hono |
+| 런타임·프레임워크 | Node.js(undici 포함), TypeScript, React, Next.js, NestJS | Express, Fastify |
 | 데이터베이스 | PostgreSQL, MySQL·MariaDB, MongoDB, Redis(Valkey 포함) | Elasticsearch·OpenSearch, 벡터 DB(pgvector, Qdrant 등), ORM·드라이버(Prisma, TypeORM, pg, mysql2, ioredis, mongoose) |
 | 공급망·CI/CD·인프라 | npm 생태계 공급망, GitHub Actions, GitLab, Docker | Nginx, OpenSSL, OpenSSH, Kubernetes, Git |
 
@@ -149,6 +173,7 @@ P2와 P3 기준에 함께 걸리면(예: CVSS 7.0 이상이지만 특정 설정�
    - 확인 실패: `<대상> (<출처>)`. 조회에 실패했거나 확인하지 못한 대상이야.
    - 새 버전·새 공지가 없던 출처와 지금 버전
    - KEV `catalogVersion`, "그 밖의 npm 권고 N건"·"그 밖의 NVD 신규 N건" 같은 건수
+   - 저장소 보안 권고: 열어 본 저장소 수, 다룬 권고의 GHSA 번호(저장소별), 이미 다뤄서 뺀 권고 수. 열지 못한 저장소는 '확인 실패'에 적어.
    - Maven·PyPI 권고·악성 패키지 건수, 그 밖의 소식이 12줄을 넘어 쓰지 못한 건수
    - Hacker News 대조 결과
    - 후속 확인: 새로 올린 항목, 열린 항목과 상태
