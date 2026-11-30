@@ -29,33 +29,32 @@
 
 1. **CISA KEV**: `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json` (안 되면 `https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json`). `dateAdded`는 날짜 단위라 최근 2일에 추가된 항목을 보고, 아래 '중복 확인'으로 이미 다룬 것을 거른다.
    - 알릴 것: `vendorProject`·`product`가 핵심 제품(아래 표)에 해당하는 항목
-2. **OSV (GitHub 보안 DB 미러)**: `https://osv-vulnerabilities.storage.googleapis.com/<생태계>/modified_id.csv`. 생태계는 `npm`, `GitHub%20Actions`, `Maven`, `PyPI`다. 최근 수정순이라 앞부분만 받으면 돼(`curl -s <URL> | head -n 2000`). 조사 기간에 수정된 ID만 `https://api.osv.dev/v1/vulns/<ID>`로 열어.
+2. **OSV (GitHub 보안 DB 미러)**: `https://osv-vulnerabilities.storage.googleapis.com/<생태계>/modified_id.csv`. 생태계는 `npm`, `GitHub%20Actions`다. Maven·PyPI(Java·Python)는 새벽에 알리지 않고 아침 보안 리포트가 '그 밖의 소식'으로 다룬다. 최근 수정순이라 앞부분만 받으면 돼(`curl -s <URL> | head -n 2000`). 조사 기간에 수정된 ID만 `https://api.osv.dev/v1/vulns/<ID>`로 열어.
    - 알릴 것 ①: `GHSA-` 권고 중 `database_specific.severity`가 `CRITICAL`이고 `published`가 최근 2일 안이며, 다음 중 하나에 해당하는 것
-     - 핵심 npm·Maven·PyPI 패키지(아래 표)나 `actions/*` 공식 액션
-     - 핵심 목록에 없어도 주간 다운로드 100만 이상인 npm 패키지(`https://api.npmjs.org/downloads/point/last-week/<패키지>`)나 PyPI 패키지(`https://pypistats.org/api/packages/<패키지>/recent`의 `last_week`)
-   - 알릴 것 ②: `MAL-` 악성 패키지 중 **이미 널리 쓰이던 패키지**의 악성 버전(인기 패키지 계정 탈취·변조 배포). npm·PyPI는 위 주소의 주간 다운로드가 10만 이상이면 해당하고, 다운로드 수를 조회하지 못하면 핵심 패키지만 본다. Maven은 핵심 패키지만 본다. 새로 만든 사칭 패키지는 알리지 마.
+     - 핵심 npm 패키지(아래 표)나 `actions/*` 공식 액션
+     - 핵심 목록에 없어도 주간 다운로드 100만 이상인 npm 패키지(`https://api.npmjs.org/downloads/point/last-week/<패키지>`)
+   - 알릴 것 ②: `MAL-` 악성 패키지 중 **이미 널리 쓰이던 패키지**의 악성 버전(인기 패키지 계정 탈취·변조 배포). 위 주소의 주간 다운로드가 10만 이상이면 해당하고, 다운로드 수를 조회하지 못하면 핵심 패키지만 본다. 새로 만든 사칭 패키지는 알리지 마.
 3. **Node.js 보안 릴리스**: `https://nodejs.org/en/feed/vulnerability.xml`. 조사 기간에 올라온 글을 열어 봐.
    - 알릴 것: 보안 릴리스가 실제로 나왔고 High 이상 취약점이 있는 경우
    - 예고 글(아직 릴리스 전)이면 알리지 말고, 릴리스 예정일로 대기 목록(A)에 항목을 올려.
 4. **AWS Security Bulletins**: `https://aws.amazon.com/security/security-bulletins/rss/feed/`. 항목이 날짜순이 아니니 `pubDate`로 걸러.
    - 알릴 것: 핵심 AWS 서비스(아래 표)에 영향이 있고 고객이 조치해야 하는 공지, 또는 실제 악용이 확인됐다고 밝힌 공지
    - AWS 오픈소스 도구·SDK·샘플 공지는 알리지 마(아침 리포트가 다룬다).
-5. **NVD (서버·DB·인프라, Java·Python CVE)**: OpenSSH, MariaDB, OpenJDK, Spring, Tomcat, CPython처럼 npm 밖 제품의 CVE는 1 ~ 4번에 안 올라오거나 늦게 올라온다. 저장소 루트에서 실행해.
+5. **NVD (서버·DB·인프라 CVE)**: OpenSSH, MariaDB, Redis처럼 npm 밖 제품의 CVE는 1 ~ 4번에 안 올라오거나 늦게 올라온다. 저장소 루트에서 실행해.
 
    ```bash
    python3 -I scheduler/scripts/nvd_scan.py --hours 3.5
    ```
 
    - 알릴 것: '대상 제품'에서 `"alert": true`인 CVE. CVSS 9.0 이상이거나, 8.0 이상이면서 네트워크로 인증 없이 공격할 수 있는 것(`AV:N`, `PR:N`)이다.
+   - 스캔은 아침 보안 리포트와 같은 스크립트라 Java·Python 제품(OpenJDK, Spring, Tomcat, Log4j, Jackson, Netty, CPython, Django, FastAPI, Flask, Python AI 라이브러리 등)도 나온다. 이것들은 알리지 마. 아침 보안 리포트가 '그 밖의 소식'으로 다룬다.
    - 영향 제품이 "확인 불가"인 것은 설명을 읽고 대상 제품 자체의 취약점일 때만 알려.
    - 종료 코드가 2면 조회 실패다. 이번 회차는 이 목록을 건너뛰어.
 
 | 구분 | 핵심 대상 |
 |---|---|
-| KEV 핵심 제품 | Node.js, Next.js, React, PostgreSQL, MySQL·MariaDB, MongoDB, Redis·Valkey, GitLab, GitHub(Enterprise Server·Actions), Docker, Kubernetes, nginx, OpenSSL, OpenSSH, Linux 커널, AWS 제품, VS Code, Anthropic·OpenAI 제품, Java(OpenJDK·Oracle Java SE), Spring, Apache Tomcat, Log4j, Python(CPython) |
+| KEV 핵심 제품 | Node.js, Next.js, React, PostgreSQL, MySQL·MariaDB, MongoDB, Redis·Valkey, GitLab, GitHub(Enterprise Server·Actions), Docker, Kubernetes, nginx, OpenSSL, OpenSSH, Linux 커널, AWS 제품, VS Code, Anthropic·OpenAI 제품 |
 | 핵심 npm 패키지 | `next`, `react`, `react-dom`, `react-server-dom-*`, `@nestjs/*`, `express`, `fastify`, `undici`, `typescript`, `pg`, `mysql2`, `mongodb`, `mongoose`, `ioredis`, `redis`, `prisma`, `@prisma/client`, `typeorm`, `@aws-sdk/*`, `jsonwebtoken`, `passport`, `axios`, `@anthropic-ai/claude-code`, `@anthropic-ai/sdk`, `@openai/codex`, `openai`, `@google/gemini-cli`, `@modelcontextprotocol/sdk`, `ai`, `langchain`, `@langchain/*` |
-| 핵심 Maven 패키지 | `org.springframework:*`, `org.springframework.boot:*`, `org.springframework.security:*`, `org.apache.tomcat.embed:tomcat-embed-core`, `org.apache.logging.log4j:log4j-core`, `com.fasterxml.jackson.core:jackson-databind`, `io.netty:*` |
-| 핵심 PyPI 패키지 | `django`, `fastapi`, `flask`, `requests`, `urllib3`, `langchain`, `langchain-*`, `litellm`, `mcp` |
 | 핵심 AWS 서비스 | IAM, EC2, S3, CloudFront, ALB, ECR, ECS·EKS, Lambda, RDS·Aurora, ElastiCache, Cognito, Secrets Manager·KMS |
 
 **중복 확인**: 식별번호(CVE, GHSA, MAL, AWS 공지 번호)가 `watch/watchlist.json`의 `alerted`에 있거나, 가장 최근 보안 리포트 두 개(`reports/security-daily-report/` 아래 날짜가 가장 늦은 두 파일)에 이미 나오면 건너뛰어. 아침 리포트가 다룬 것을 다시 알리지 않으려는 것이다.

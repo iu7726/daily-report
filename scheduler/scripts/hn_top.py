@@ -1,4 +1,5 @@
-"""Hacker News에서 최근 화제가 된 글 제목을 뽑는다. 보안 루틴(03)이 공식 목록에서 놓친 사건이 없는지 대조할 때 쓴다.
+"""Hacker News에서 최근 화제가 된 글 제목을 뽑는다. 보안 루틴(03)이 공식 목록에서 놓친 사건이 없는지,
+AI 브리핑(01)이 그 밖의 소식에 쓸 화제가 된 AI 글이 없는지 대조할 때 쓴다.
 
     python3 -I scheduler/scripts/hn_top.py --hours 24 --points 100
 
@@ -15,7 +16,7 @@ import time
 import urllib.request
 
 API = "https://hn.algolia.com/api/v1/search_by_date"
-UA = "daily-report-security-routine"
+UA = "daily-report-routine"
 SECURITY = re.compile(
     r"CVE-|vulnerab|exploit|bypass|backdoor|malware|malicious|compromis|breach|leak|RCE|remote code|zero-day|0-day"
     r"|supply.chain|hijack|security (advisory|update|release|flaw|bug|fix)|patch|attack|ransomware|phishing|stolen",

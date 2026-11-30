@@ -23,19 +23,37 @@ APPENDED_PREFIXES = ("긴급 감시", "후속 확인")  # 04가 리포트 맨 �
 
 # 작업별 본문 상한(조사 기록 제외)
 BUDGETS = {
-    "security-daily-report": 6000,
-    "ai-dev-briefing": 4000,
+    "security-daily-report": 10000,
+    "ai-dev-briefing": 8000,
     "sp500-morning-check": 2500,
 }
-SECURITY_HEAVY_ITEMS = 4  # 보안 리포트의 P1·P2 항목이 이만큼 이상이면
-SECURITY_HEAVY_BUDGET = 8000
+# 항목이 많은 날의 본문 상한: (### 항목 수 기준, 상한). 보안은 [P1]·[P2] 항목, AI 브리핑은 '소식' 절의 항목을 센다.
+HEAVY_BUDGETS = {
+    "security-daily-report": (4, 14000),
+    "ai-dev-briefing": (4, 10000),
+}
 
 # 작업별 항목 상한: (절 이름, 단위, 상한). "item"은 ### 소제목 하나, "line"은 최상위 목록 한 줄.
+# 한 줄 상한은 원문 링크 글자와 날짜까지 센 값이라 작업 파일에 적은 글자 수보다 넉넉하다.
 ITEM_LIMITS = {
-    "security-daily-report": [("주요 항목", "item", 1300), ("참고", "line", 300), ("미확인 보도", "line", 300)],
-    "ai-dev-briefing": [("소식", "item", 800), ("짧은 소식", "line", 200), ("주목할 Agent Skills", "item", 700)],
+    "security-daily-report": [
+        ("주요 항목", "item", 2500),
+        ("참고", "line", 500),
+        ("그 밖의 소식", "line", 300),
+        ("미확인 보도", "line", 300),
+    ],
+    "ai-dev-briefing": [
+        ("소식", "item", 1500),
+        ("짧은 소식", "line", 300),
+        ("그 밖의 소식", "line", 300),
+        ("주목할 Agent Skills", "item", 700),
+    ],
     "sp500-morning-check": [("움직인 이유", "item", 600)],
 }
+# 관심 분야 밖을 한두 문장씩 쓰는 절과 작업별 최대 줄 수
+OTHERS_SECTION = "그 밖의 소식"
+OTHERS_MAX_SENTENCES = 2
+OTHERS_MAX_LINES = {"security-daily-report": 12, "ai-dev-briefing": 8}
 
 SUMMARY_MAX = 120
 SUMMARY_MAX_SENTENCES = 2
@@ -44,6 +62,9 @@ DESCRIPTION_RANGE = (70, 160)  # 규칙은 80~150자
 TAGS_RANGE = (3, 8)
 LOG_SECTION_WARN = 3000
 TIME_WARN = 5
+LONG_PARAGRAPH = 4  # 이 문장 수부터 긴 문단으로 알린다
+# 목록 한 항목에 2~4문장을 쓰게 한 절(보안 리포트의 '참고' 절)은 5문장부터 알린다
+LONG_PARAGRAPH_BY_SECTION = {"참고": 5}
 
 # 본문에 쓰지 않고 조사 기록에 모으는 문형
 LOG_PHRASES = ["이상 없음으로 확인한 대상", "확인 실패:", "조사 범위는", "새 버전이 없", "새 글이 없", "조회에 실패한 것은 없"]
@@ -75,6 +96,7 @@ SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 SENTENCE_END_RE = re.compile(r"[.!?](?=\s|$)")
 REFERENCE_RE = re.compile(r"^(원문|출처|발표|설치):")  # 출처·설치 줄은 문장 검사에서 뺀다
 TABLE_RULE_RE = re.compile(r"\|?\s*:?-{3,}.*")
+BOLD_LABEL_RE = re.compile(r"^\*\*[^*]+\*\*:?$")  # 한 줄 전체가 굵은 글씨인 소제목 흉내
 
 
 def visible(text: str) -> str:
@@ -306,8 +328,10 @@ def lint(path: Path):
     log_len = sum(len(visible("\n".join(b))) for _, b in log)
     budget = BUDGETS.get(task)
     p12 = sum(1 for _, b in own for line in b if line.startswith("### ") and re.search(r"\[P[12]\]", line))
-    if task == "security-daily-report" and p12 >= SECURITY_HEAVY_ITEMS:
-        budget = SECURITY_HEAVY_BUDGET
+    news = sum(1 for n, b in own if n == "소식" for line in b if line.startswith("### "))
+    heavy_count = {"security-daily-report": p12, "ai-dev-briefing": news}.get(task, 0)
+    if task in HEAVY_BUDGETS and heavy_count >= HEAVY_BUDGETS[task][0]:
+        budget = HEAVY_BUDGETS[task][1]
     if budget and total > budget:
         longest = ", ".join(f"{n} {c:,}자" for n, c in sorted(lengths, key=lambda x: -x[1])[:3])
         fixes.append(f"분량: 본문 {total:,}자, 상한 {budget:,}자. 긴 절: {longest}")
@@ -329,6 +353,19 @@ def lint(path: Path):
                     n = len(visible(bullet))
                     if n > limit:
                         fixes.append(f"항목 분량: '{section}'의 '{short(visible(bullet), 24)}' {n:,}자, 상한 {limit:,}자")
+
+    # 그 밖의 소식: 한 줄에 한두 문장, 작업별 최대 줄 수
+    for name, lines in own:
+        if name != OTHERS_SECTION:
+            continue
+        bullets = split_bullets(lines)
+        max_lines = OTHERS_MAX_LINES.get(task)
+        if max_lines and len(bullets) > max_lines:
+            notes.append(f"그 밖의 소식이 {len(bullets)}줄입니다({max_lines}줄까지). 덜 중요한 것은 조사 기록에 건수로 남깁니다.")
+        wordy = [b for b in bullets if sentence_count(visible(b)) > OTHERS_MAX_SENTENCES]
+        if wordy:
+            sample = "; ".join(f"'{short(visible(b), 24)}'" for b in wordy[:3])
+            notes.append(f"그 밖의 소식에 {OTHERS_MAX_SENTENCES}문장을 넘는 줄 {len(wordy)}개: {sample}")
 
     # summary
     summary = visible(fm.get("summary", ""))
@@ -361,9 +398,10 @@ def lint(path: Path):
 
     # 문장 검사 (본문만)
     phrase_hits, label_hits, imperative_hits, avoid_hits = {}, [], [], {}
-    paren_hits, long_paragraphs, times = [], [], 0
+    paren_hits, long_paragraphs, times, bold_labels = [], [], 0, []
     for name, lines in own:
         where = name or "(첫 소제목 앞)"
+        bold_labels += [f"{where}: '{short(line, 20)}'" for line in lines if BOLD_LABEL_RE.match(line.strip())]
         text = visible("\n".join(lines))
         for phrase in LOG_PHRASES:
             if phrase in text:
@@ -377,7 +415,7 @@ def lint(path: Path):
                 continue
             sents = sentences(unit)
             count = sentence_count(unit)
-            if count >= 4:
+            if count >= LONG_PARAGRAPH_BY_SECTION.get(name, LONG_PARAGRAPH):
                 long_paragraphs.append(f"{where}: '{short(unit)}' {count}문장")
             for s in sents:
                 for m in FIXED_LABEL_RE.finditer(s):
@@ -394,9 +432,11 @@ def lint(path: Path):
     if imperative_hits:
         fixes.append(f"명령형 {len(imperative_hits)}곳: {'; '.join(imperative_hits[:3])}. '~해야 합니다'나 '~하면 됩니다'로 씁니다.")
     if long_paragraphs:
-        notes.append(f"4문장 이상인 문단 {len(long_paragraphs)}개: {'; '.join(long_paragraphs[:3])}")
+        notes.append(f"긴 문단 {len(long_paragraphs)}개: {'; '.join(long_paragraphs[:3])}")
     if paren_hits:
         notes.append(f"괄호가 두 개 이상인 문장 {len(paren_hits)}개: {'; '.join(paren_hits[:3])}")
+    if bold_labels:
+        notes.append(f"굵은 라벨 줄 {len(bold_labels)}개: {'; '.join(bold_labels[:3])}. 라벨 없이 문단과 목록으로 씁니다.")
     if times >= TIME_WARN:
         notes.append(f"본문의 시각 표기 {times}개. 할 일에 영향이 있을 때만 씁니다.")
     for phrase, count in avoid_hits.items():
@@ -406,6 +446,8 @@ def lint(path: Path):
     head = f"본문 {total:,}자({scope}), 조사 기록 {log_len:,}자, summary {len(summary)}자"
     if task == "security-daily-report":
         head += f", P1·P2 항목 {p12}건"
+    elif task == "ai-dev-briefing":
+        head += f", 소식 {news}건"
     return fixes, notes, head
 
 
