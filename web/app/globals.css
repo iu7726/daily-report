@@ -99,6 +99,15 @@ body {
   content: none;
 }
 
+/* 위 인라인 코드 배경이 코드 블록(pre) 안에도 걸려 밝은 화면에서 글자가 묻혔다. 블록 안에서는 되돌린다. */
+.report-prose pre code {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
 .report-prose table {
   font-size: 0.875rem;
   margin: 0;
