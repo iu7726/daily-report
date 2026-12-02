@@ -80,6 +80,22 @@
       "status": "expired",
       "done_at": null,
       "result": null
+    },
+    {
+      "id": "nodejs-security-release-2026-12",
+      "title": "Node.js 12월 9일 보안 릴리스",
+      "check": "Node.js 블로그에 2026년 12월 9일 보안 릴리스(22.x·24.x·26.x, 최고 심각도 High)의 수정 버전과 CVE가 공개됨",
+      "sources": [
+        "https://nodejs.org/en/blog/vulnerability/december-2026-security-releases",
+        "https://nodejs.org/en/blog/vulnerability",
+        "https://github.com/nodejs/node/releases"
+      ],
+      "report": "reports/security-daily-report/2026/12/02.md",
+      "created": "2026-12-02",
+      "until": "2026-12-09",
+      "status": "open",
+      "done_at": null,
+      "result": null
     }
   ],
   "alerted": [
