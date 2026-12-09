@@ -93,9 +93,9 @@
       "report": "reports/security-daily-report/2026/12/02.md",
       "created": "2026-12-02",
       "until": "2026-12-09",
-      "status": "open",
-      "done_at": null,
-      "result": null
+      "status": "done",
+      "done_at": "2026-12-09T21:15:00+09:00",
+      "result": "Node.js 22.24.0·24.24.0·26.15.0 공개: High 4건, Medium 12건, Low 1건"
     }
   ],
   "alerted": [
