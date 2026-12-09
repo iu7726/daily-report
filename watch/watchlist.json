@@ -223,6 +223,11 @@
       "id": "CVE-2026-135898",
       "title": "MongoDB Python 드라이버 BSON 범위 밖 읽기",
       "at": "2026-11-26T06:15:00+09:00"
+    },
+    {
+      "id": "CVE-2026-52910",
+      "title": "Linux 커널 BPF reuseport 경쟁 상태 CISA KEV 등재",
+      "at": "2026-12-10T06:15:00+09:00"
     }
   ]
 }
