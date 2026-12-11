@@ -96,6 +96,23 @@
       "status": "done",
       "done_at": "2026-12-09T21:15:00+09:00",
       "result": "Node.js 22.24.0·24.24.0·26.15.0 공개: High 4건, Medium 12건, Low 1건"
+    },
+    {
+      "id": "nextjs-security-release-2026-12",
+      "title": "Next.js 12월 15일 보안 릴리스",
+      "check": "Next.js 보안 블로그나 GitHub 보안 권고에 2026년 12월 15일 보안 릴리스(High 8건, Medium 1건, Low 1건, 16.5.x 줄)의 영향 버전, 수정 버전, CVE가 공개됨",
+      "sources": [
+        "https://nextjs.org/blog/security",
+        "https://nextjs.org/blog/upcoming-nextjs-security-release-december-2026",
+        "https://github.com/vercel/next.js/security/advisories",
+        "https://github.com/vercel/next.js/releases"
+      ],
+      "report": "reports/security-daily-report/2026/12/12.md",
+      "created": "2026-12-12",
+      "until": "2026-12-17",
+      "status": "open",
+      "done_at": null,
+      "result": null
     }
   ],
   "alerted": [
