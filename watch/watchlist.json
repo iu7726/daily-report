@@ -110,9 +110,9 @@
       "report": "reports/security-daily-report/2026/12/12.md",
       "created": "2026-12-12",
       "until": "2026-12-17",
-      "status": "open",
-      "done_at": null,
-      "result": null
+      "status": "done",
+      "done_at": "2026-12-16T06:15:00+09:00",
+      "result": "Next.js 16.5.2·15.5.31 공개: High 6건, Medium 2건(Proxy 우회 2건은 버그로 재분류)"
     }
   ],
   "alerted": [
