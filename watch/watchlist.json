@@ -245,6 +245,16 @@
       "id": "CVE-2026-52910",
       "title": "Linux 커널 BPF reuseport 경쟁 상태 CISA KEV 등재",
       "at": "2026-12-10T06:15:00+09:00"
+    },
+    {
+      "id": "CVE-2025-29927",
+      "title": "Next.js 미들웨어 인증 우회 CISA KEV 등재",
+      "at": "2026-12-17T06:15:00+09:00"
+    },
+    {
+      "id": "GHSA-f82v-jwr5-mffw",
+      "title": "Next.js 미들웨어 인증 우회 CISA KEV 등재",
+      "at": "2026-12-17T06:15:00+09:00"
     }
   ]
 }
