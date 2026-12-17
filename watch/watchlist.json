@@ -255,6 +255,11 @@
       "id": "GHSA-f82v-jwr5-mffw",
       "title": "Next.js 미들웨어 인증 우회 CISA KEV 등재",
       "at": "2026-12-17T06:15:00+09:00"
+    },
+    {
+      "id": "CVE-2026-143945",
+      "title": "Node.js 26.x JSON.parse 메모리 손상",
+      "at": "2026-12-18T06:15:00+09:00"
     }
   ]
 }
