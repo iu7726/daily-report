@@ -113,6 +113,21 @@
       "status": "done",
       "done_at": "2026-12-16T06:15:00+09:00",
       "result": "Next.js 16.5.2·15.5.31 공개: High 6건, Medium 2건(Proxy 우회 2건은 버그로 재분류)"
+    },
+    {
+      "id": "rds-oracle-dec-2026-mrp",
+      "title": "Amazon RDS for Oracle 12월 수정 엔진 배포",
+      "check": "AWS 2026-225 공지가 갱신되거나 RDS for Oracle 릴리스 노트에 19.0.0.0.ru-2026-10.mrp-2026-12.r1, 26.0.0.0.ru-2026-10.mrp-2026-12.r1, 21.0.0.0.ru-2026-10.rur-2026-10.r2 엔진(CVE-2026-127506·127507·127508 수정)의 배포가 시작됨",
+      "sources": [
+        "https://aws.amazon.com/security/security-bulletins/rss/2026-225-aws/",
+        "https://docs.aws.amazon.com/AmazonRDS/latest/OracleReleaseNotes/Welcome.html"
+      ],
+      "report": "reports/security-daily-report/2026/12/18.md",
+      "created": "2026-12-18",
+      "until": "2026-12-25",
+      "status": "open",
+      "done_at": null,
+      "result": null
     }
   ],
   "alerted": [
