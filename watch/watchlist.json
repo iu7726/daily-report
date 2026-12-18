@@ -125,9 +125,9 @@
       "report": "reports/security-daily-report/2026/12/18.md",
       "created": "2026-12-18",
       "until": "2026-12-25",
-      "status": "open",
-      "done_at": null,
-      "result": null
+      "status": "done",
+      "done_at": "2026-12-19T06:15:00+09:00",
+      "result": "RDS for Oracle 19c·26ai MRP 12월 엔진과 21c r2 엔진 배포(2026-12-18, AWS 2026-225 갱신)"
     }
   ],
   "alerted": [
